@@ -1,0 +1,14 @@
+domain: transcode.example.com
+repo: videotranscode-operator
+version: "3"
+plugins:
+  go.kubebuilder.io/v4:
+    projectName: videotranscode-operator
+    repo: videotranscode-operator
+    domain: transcode.example.com
+    version: "3"
+    plugins:
+      manifests.sdk.kubebuilder.io/v0:
+        disabled: false
+        options: "scorecard=none"
+      sdk.kubebuilder.io/v3: {}

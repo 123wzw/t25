@@ -1,0 +1,120 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: videotranscodes.transcode.example.com
+spec:
+  group: transcode.example.com
+  names:
+    kind: VideoTranscode
+    listKind: VideoTranscodeList
+    plural: videotranscodes
+    singular: videotranscode
+    shortNames:
+    - vt
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    served: true
+    storage: true
+    schema:
+      openAPIV3Schema:
+        type: object
+        properties:
+          spec:
+            type: object
+            required:
+            - videoPath
+            - targetCodec
+            properties:
+              videoPath:
+                type: string
+                description: "Path to the source video file in shared storage"
+              targetCodec:
+                type: string
+                enum:
+                - h265
+                - hevc
+                description: "Target codec for transcoding (only H.265/HEVC supported)"
+              outputPath:
+                type: string
+                description: "Optional output path, defaults to same directory with _h265 suffix"
+              sharedStoragePvc:
+                type: string
+                description: "Name of the PVC for shared storage (overrides default)"
+              timeoutSeconds:
+                type: integer
+                minimum: 60
+                description: "Maximum time in seconds for the transcoding task before being considered timed out"
+              deadline:
+                type: string
+                format: date-time
+                description: "Absolute deadline time; task is marked Failed if not completed by this time"
+              maxRetries:
+                type: integer
+                minimum: 0
+                maximum: 10
+                description: "Maximum number of retry attempts after pod eviction (default 3)"
+          status:
+            type: object
+            properties:
+              phase:
+                type: string
+                enum:
+                - Pending
+                - Running
+                - Completed
+                - Failed
+                description: "Current phase of the transcoding job"
+              videoDuration:
+                type: string
+                description: "Duration of the source video (HH:MM:SS)"
+              videoDurationMs:
+                type: integer
+                description: "Duration of the source video in milliseconds"
+              cpuRequest:
+                type: string
+                description: "CPU request allocated for the transcoding pod"
+              cpuLimit:
+                type: string
+                description: "CPU limit allocated for the transcoding pod"
+              startTime:
+                type: string
+                format: date-time
+                description: "Time when transcoding started"
+              completionTime:
+                type: string
+                format: date-time
+                description: "Time when transcoding completed"
+              outputPath:
+                type: string
+                description: "Path to the transcoded output file"
+              error:
+                type: string
+                description: "Error message if transcoding failed"
+              retryCount:
+                type: integer
+                description: "Total number of retries including eviction resumes"
+              resumePoint:
+                type: string
+                description: "Last known encoding position (HH:MM:SS) from which encoding resumed"
+              resumeCount:
+                type: integer
+                description: "Number of times encoding has been resumed after eviction"
+    subresources:
+      status: {}
+    additionalPrinterColumns:
+    - name: Status
+      type: string
+      jsonPath: .status.phase
+    - name: Duration
+      type: string
+      jsonPath: .status.videoDuration
+    - name: CPU
+      type: string
+      jsonPath: .status.cpuRequest
+    - name: Resumes
+      type: integer
+      jsonPath: .status.resumeCount
+    - name: Age
+      type: date
+      jsonPath: .metadata.creationTimestamp
